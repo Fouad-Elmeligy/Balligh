@@ -48,7 +48,9 @@ import com.example.ballighandroidapp.features.citizen.view.CitizenNotificationSc
 import com.example.ballighandroidapp.features.citizen.viewmodel.CitizenMainViewModel
 import com.example.ballighandroidapp.features.citizen.viewmodel.CitizenAccountViewModel
 import com.example.ballighandroidapp.features.citizen.viewmodel.NotificationViewModel
-import com.example.ballighandroidapp.features.employee.view.EmployeeDashboardScreen
+import com.example.ballighandroidapp.features.admin.view.AdminDashboardScreen
+import com.example.ballighandroidapp.features.admin.viewmodel.AdminViewModel
+import com.example.ballighandroidapp.features.employee.view.EmployeeDashboardScreen // 👈 استيراد شاشتك الأصلية للموظف
 import com.example.ballighandroidapp.helpers.local.AppPreferences
 import com.example.ballighandroidapp.ui.theme.Primary
 
@@ -58,6 +60,8 @@ sealed class Screen(val route: String) {
     object Login : Screen("login")
     object Register : Screen("register")
     object Dashboard : Screen("dashboard")
+    object EmployeeDashboard : Screen("employee_dashboard")
+    object AdminDashboard : Screen("admin_dashboard")
     object EditProfile : Screen("edit_profile")
     object AddReport : Screen("add_report?reportId={reportId}") {
         fun createRoute(reportId: Int? = null) = "add_report?reportId=${reportId ?: -1}"
@@ -69,18 +73,6 @@ sealed class BottomNavScreen(val route: String, val title: Int, val icon: ImageV
     object Home : BottomNavScreen("home_tab", R.string.nav_home, Icons.Default.Home)
     object Reports : BottomNavScreen("reports_tab", R.string.nav_reports, Icons.Outlined.Assignment)
     object Account : BottomNavScreen("account_tab", R.string.nav_my_account, Icons.Default.Person)
-}
-
-@Composable
-fun rememberSafeNavigation(onNavigate: () -> Unit): () -> Unit {
-    var lastClickTime by remember { mutableStateOf(0L) }
-    return {
-        val currentTime = System.currentTimeMillis()
-        if (currentTime - lastClickTime > 500) {
-            lastClickTime = currentTime
-            onNavigate()
-        }
-    }
 }
 
 @Composable
@@ -103,7 +95,12 @@ fun AppRoot() {
                             }
                         }
                         appPreferences.isUserLoggedIn -> {
-                            navController.navigate(Screen.Dashboard.route) {
+                            val targetRoute = when (appPreferences.currentUserRole) {
+                                3 -> Screen.AdminDashboard.route
+                                2 -> Screen.EmployeeDashboard.route
+                                else -> Screen.Dashboard.route
+                            }
+                            navController.navigate(targetRoute) {
                                 popUpTo(Screen.Splash.route) { inclusive = true }
                             }
                         }
@@ -131,7 +128,12 @@ fun AppRoot() {
         composable(Screen.Login.route) {
             LoginScreen(
                 onLoginSuccess = {
-                    navController.navigate(Screen.Dashboard.route) {
+                    val targetRoute = when (appPreferences.currentUserRole) {
+                        3 -> Screen.AdminDashboard.route
+                        2 -> Screen.EmployeeDashboard.route
+                        else -> Screen.Dashboard.route
+                    }
+                    navController.navigate(targetRoute) {
                         popUpTo(Screen.Login.route) { inclusive = true }
                     }
                 },
@@ -145,6 +147,8 @@ fun AppRoot() {
         composable(Screen.Register.route) {
             RegisterScreen(
                 onRegisterSuccess = {
+                    appPreferences.isUserLoggedIn = true
+                    appPreferences.currentUserRole = 1
                     navController.navigate(Screen.Dashboard.route) {
                         popUpTo(Screen.Register.route) { inclusive = true }
                     }
@@ -161,53 +165,53 @@ fun AppRoot() {
         }
 
         composable(Screen.Dashboard.route) {
-            val userRole = appPreferences.currentUserRole
+            val accountViewModel: CitizenAccountViewModel = hiltViewModel()
 
-            val handleLogout = {
-                appPreferences.logout()
-                navController.navigate(Screen.Login.route) {
-                    popUpTo(Screen.Dashboard.route) { inclusive = true }
-                }
+            LaunchedEffect(Unit) {
+                accountViewModel.prepareEdit()
             }
 
-            val safeEmployeeNotifClick = rememberSafeNavigation {
-                navController.navigate(Screen.Notifications.route)
-            }
-
-            when (userRole) {
-                3 -> {
-                    AdminDashboardScreen(onLogout = handleLogout)
-                }
-                2 -> {
-                    EmployeeDashboardScreen(
-                        onLogout = handleLogout,
-                        onNotificationsClick = safeEmployeeNotifClick,
-                    )
-                }
-                else -> {
-                    val accountViewModel: CitizenAccountViewModel = hiltViewModel()
-                    LaunchedEffect(Unit) {
-                        accountViewModel.prepareEdit()
+            CitizenDashboard(
+                accountViewModel = accountViewModel,
+                onEditProfile = { navController.navigate(Screen.EditProfile.route) },
+                onAddReport = { reportId ->
+                    navController.navigate(Screen.AddReport.createRoute(reportId))
+                },
+                onNotificationsClick = { navController.navigate(Screen.Notifications.route) },
+                onLogout = {
+                    appPreferences.logout()
+                    navController.navigate(Screen.Login.route) {
+                        popUpTo(Screen.Dashboard.route) { inclusive = true }
                     }
-
-                    val safeCitizenNotifClick = rememberSafeNavigation {
-                        navController.navigate(Screen.Notifications.route)
-                    }
-                    val safeEditProfileClick = rememberSafeNavigation {
-                        navController.navigate(Screen.EditProfile.route)
-                    }
-
-                    CitizenDashboard(
-                        accountViewModel = accountViewModel,
-                        onEditProfile = safeEditProfileClick,
-                        onAddReport = { reportId ->
-                            navController.navigate(Screen.AddReport.createRoute(reportId))
-                        },
-                        onNotificationsClick = safeCitizenNotifClick,
-                        onLogout = handleLogout
-                    )
                 }
-            }
+            )
+        }
+
+        // 👈 تم استدعاء شاشتك الأصلية هنا وتمرير العمليات اللازمة لها بنجاح
+        composable(Screen.EmployeeDashboard.route) {
+            EmployeeDashboardScreen(
+                onNotificationsClick = { navController.navigate(Screen.Notifications.route) },
+                onLogout = {
+                    appPreferences.logout()
+                    navController.navigate(Screen.Login.route) {
+                        popUpTo(Screen.EmployeeDashboard.route) { inclusive = true }
+                    }
+                }
+            )
+        }
+
+        composable(Screen.AdminDashboard.route) {
+            val adminViewModel: AdminViewModel = hiltViewModel()
+            AdminDashboardScreen(
+                rootNavController = navController,
+                viewModel = adminViewModel,
+                onLogout = {
+                    appPreferences.logout()
+                    navController.navigate(Screen.Login.route) {
+                        popUpTo(Screen.AdminDashboard.route) { inclusive = true }
+                    }
+                }
+            )
         }
 
         composable(Screen.EditProfile.route) {
@@ -237,36 +241,14 @@ fun AppRoot() {
 
         composable(Screen.Notifications.route) {
             val notificationViewModel: NotificationViewModel = hiltViewModel()
-
-            val safeBackClick = rememberSafeNavigation {
-                navController.popBackStack()
-            }
-
             CitizenNotificationScreen(
                 viewModel = notificationViewModel,
-                onBack = safeBackClick
+                onBack = { navController.popBackStack() }
             )
         }
     }
 }
 
-@Composable
-fun AdminDashboardScreen(onLogout: () -> Unit) {
-    Box(
-        modifier = Modifier.fillMaxSize().background(Color(0xFFF4F6FA)),
-        contentAlignment = Alignment.Center
-    ) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Text("مرحباً بك في لوحة تحكم الأدمن 🛡️", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = Primary)
-            Spacer(modifier = Modifier.height(16.dp))
-            Button(onClick = onLogout, colors = ButtonDefaults.buttonColors(containerColor = Color.Red)) {
-                Text("تسجيل الخروج", color = Color.White)
-            }
-        }
-    }
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CitizenDashboard(
     accountViewModel: CitizenAccountViewModel,
@@ -277,12 +259,6 @@ fun CitizenDashboard(
 ) {
     val dashboardNavController = rememberNavController()
     val viewModel: CitizenMainViewModel = hiltViewModel()
-
-    val notificationViewModel: NotificationViewModel = hiltViewModel()
-    val notifState by notificationViewModel.uiState.collectAsState()
-    val hasUnread = remember(notifState.notifications) {
-        notifState.notifications.any { !it.isRead }
-    }
 
     val items = listOf(
         BottomNavScreen.Home,
@@ -332,23 +308,12 @@ fun CitizenDashboard(
                         modifier = Modifier.size(40.dp)
                     ) {
                         IconButton(onClick = onNotificationsClick) {
-                            BadgedBox(
-                                badge = {
-                                    if (hasUnread) {
-                                        Badge(
-                                            containerColor = Color(0xFFDC2626),
-                                            modifier = Modifier.size(8.dp)
-                                        )
-                                    }
-                                }
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Default.Notifications,
-                                    contentDescription = null,
-                                    tint = Primary,
-                                    modifier = Modifier.size(22.dp)
-                                )
-                            }
+                            Icon(
+                                imageVector = Icons.Default.Notifications,
+                                contentDescription = null,
+                                tint = Primary,
+                                modifier = Modifier.size(22.dp)
+                            )
                         }
                     }
                 }
@@ -389,14 +354,12 @@ fun CitizenDashboard(
                                         interactionSource = remember { MutableInteractionSource() },
                                         indication = null
                                     ) {
-                                        if (currentDestination?.hierarchy?.any { it.route == screen.route } != true) {
-                                            dashboardNavController.navigate(screen.route) {
-                                                popUpTo(dashboardNavController.graph.findStartDestination().id) {
-                                                    saveState = true
-                                                }
-                                                launchSingleTop = true
-                                                restoreState = true
+                                        dashboardNavController.navigate(screen.route) {
+                                            popUpTo(dashboardNavController.graph.findStartDestination().id) {
+                                                saveState = true
                                             }
+                                            launchSingleTop = true
+                                            restoreState = true
                                         }
                                     }
                                     .padding(horizontal = 16.dp, vertical = 8.dp)

@@ -329,4 +329,64 @@
         <string name="lang_english">الإنجليزية</string>
         <string name="notifications_enabled">الإشعارات مفعّلة</string>
         <string name="notifications_disabled">الإشعارات معطّلة</string>
+
+    <!-- Admin -->
+    <string name="nav_users">المستخدمون</string>
+    <string name="admin_overview">نظرة عامة</string>
+    <string name="admin_latest_users">أحدث المستخدمين</string>
+    <string name="admin_manage_users">إدارة المستخدمين</string>
+    <string name="admin_user_details">تفاصيل المستخدم</string>
+    <string name="admin_account">حساب المسؤول</string>
+
+    <!-- User Status -->
+    <string name="status_active">نشط</string>
+    <string name="status_inactive">غير نشط</string>
+    <string name="status_blocked">محظور</string>
+
+    <!-- User Actions -->
+    <string name="action_activate">تنشيط</string>
+    <string name="action_deactivate">تعطيل</string>
+    <string name="action_block">حظر</string>
+
+    <!-- Search -->
+    <string name="search_users_hint">ابحث بالاسم أو الرقم القومي</string>
+
+    <!-- Reports -->
+    <string name="user_reports">بلاغات المستخدم</string>
+    <string name="reports_screen_title">إدارة جميع البلاغات الحية</string>
+    <string name="back_button">رجوع</string>
+    <string name="reports_empty_message">لا توجد بلاغات مسجلة في قاعدة البيانات حالياً.</string>
+    <string name="report_code">كود بلاغ: #%1$s</string>
+    <string name="report_status_pending">قيد المراجعة</string>
+    <string name="report_status_resolved">تم الحل</string>
+    <string name="report_district">المنطقة: %1$s</string>
+    <string name="resolve_report_button">اعتماد حل البلاغ</string>
+    <!-- Admin: Dashboard -->
+    <string name="admin_panel_title">لوحة تحكم بلّغ</string>
+    <string name="admin_tab_home">الرئيسية</string>
+    <string name="admin_tab_users">المستخدمين</string>
+    <string name="admin_tab_account">حسابي</string>
+
+    <!-- Admin: Home page -->
+    <string name="admin_total_reports">إجمالي البلاغات</string>
+    <string name="admin_solved_count">تم الحل</string>
+    <string name="admin_recent_users">أحدث المستخدمين المسجلين</string>
+
+    <!-- Admin: Users page -->
+    <string name="admin_search_users_label">بحث بالاسم أو الرقم القومي</string>
+
+    <!-- Admin: User details page -->
+    <string name="admin_national_id_label">الرقم القومي: %1$s</string>
+    <string name="admin_district_label">المنطقة: %1$s</string>
+    <string name="admin_activate_account">تنشيط الحساب</string>
+    <string name="admin_block_account">حظر الحساب</string>
+    <string name="admin_user_reports_title">بلاغات هذا المستخدم</string>
+    <string name="admin_user_not_found">لم يتم العثور على بيانات المستخدم</string>
+
+    <!-- Admin: Account page -->
+    <string name="admin_secure_account_title">حساب المسؤول الآمن</string>
+    <string name="admin_logout">تسجيل الخروج</string>
+    <string name="action_back">رجوع</string>
+    <string name="admin_role_title">مسؤول النظام</string>
+    <string name="admin_system_security_settings">إعدادات النظام والأمان</string>
 </resources>

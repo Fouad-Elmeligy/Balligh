@@ -23,7 +23,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.ballighandroidapp.R
 import com.example.ballighandroidapp.components.NotificationItem
-import com.example.ballighandroidapp.approot.rememberSafeNavigation
 import com.example.ballighandroidapp.features.citizen.viewmodel.NotificationViewModel
 import com.example.ballighandroidapp.ui.theme.Primary
 import kotlinx.coroutines.launch
@@ -38,16 +37,14 @@ fun CitizenNotificationScreen(
 
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
-    val context = LocalContext.current   // ⬅️ الحل هنا
-
-    val safeBack = rememberSafeNavigation { onBack() }
+    val context = LocalContext.current
 
     Scaffold(
         topBar = {
             TopAppBar(
                 title = { Text(stringResource(id = R.string.nav_notifications), fontWeight = FontWeight.Bold) },
                 navigationIcon = {
-                    IconButton(onClick = safeBack) {
+                    IconButton(onClick = onBack) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
                     }
                 },
