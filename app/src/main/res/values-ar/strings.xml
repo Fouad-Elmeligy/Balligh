@@ -310,4 +310,23 @@
     <string name="error_session_expired">انتهت الجلسة. يرجى تسجيل الدخول مرة أخرى.</string>
     <string name="notifications_empty_title">صندوق الإشعارات فارغ</string>
     <string name="notifications_empty_description">ستظهر هنا التحديثات بخصوص بلاغاتك فور إرسالها من قبل الإدارة.</string>
+        <string name="daily_report_overview">نظرة عامة على التقرير اليومي.</string>
+    <string name="status_message_under_review">تم البدء في مراجعة بلاغك: %1$s</string>
+    <string name="status_message_waiting">بلاغك "%1$s" معلق حالياً.</string>
+    <string name="status_message_completed">تم إنجاز بلاغك "%1$s" بنجاح.</string>
+    <string name="status_message_closed">تم إغلاق بلاغك "%1$s".</string>
+    <string name="search_tasks_placeholder">ابحث برقم البلاغ أو العنوان...</string>
+    <string name="new_update">تحديث جديد</string>
+    <string name="delete_report_title">حذف البلاغ؟</string>
+    <string name="delete_report_message">لا يمكن التراجع عن هذا الإجراء. هل أنت متأكد أنك تريد حذف هذا البلاغ؟</string>
+    <string name="delete_report_confirm">حذف</string>
+    <string name="delete_report_cancel">إلغاء</string>
+    <string name="snackbar_notification_deleted">تم حذف الإشعار</string>
+    <string name="snackbar_action_undo">تراجع</string>
+        <string name="employee_default_name">أحمد علي</string>
+        <string name="employee_default_id">معرّف الموظف: #EMP-12345</string>
+        <string name="lang_arabic">العربية</string>
+        <string name="lang_english">الإنجليزية</string>
+        <string name="notifications_enabled">الإشعارات مفعّلة</string>
+        <string name="notifications_disabled">الإشعارات معطّلة</string>
 </resources>

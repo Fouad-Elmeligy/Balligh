@@ -213,8 +213,9 @@ fun CitizenAddReportScreen(
             SectionLabel(text = stringResource(R.string.prompt_photo_location))
 
             PhotoCaptureCard(
+                // تعطيل التعديل على الصورة أيضاً لو الحالة مش Under Review
                 photoPath = uiState.attachedPhotoPath,
-                isSaving = uiState.isSubmitting,
+                isSaving = uiState.isSubmitting || (uiState.isEditMode && uiState.reportStatus != 1),
                 onTap = { showPhotoSourceSheet = true },
                 onRemove = { viewModel.onPhotoRemoved() }
             )
@@ -224,6 +225,7 @@ fun CitizenAddReportScreen(
 
             LocationCard(
                 location = uiState.location,
+                enabled = !uiState.isEditMode || uiState.reportStatus == 1, // قفل الخيار حسب الحالة
                 onLocationChanged = { viewModel.onLocationChanged(it) }
             )
 
@@ -232,6 +234,7 @@ fun CitizenAddReportScreen(
 
             ProblemTypeCard(
                 selectedType = uiState.problemType,
+                enabled = !uiState.isEditMode || uiState.reportStatus == 1, // قفل الخيار حسب الحالة
                 onTypeChanged = { viewModel.onProblemTypeChanged(it) }
             )
 
@@ -240,6 +243,7 @@ fun CitizenAddReportScreen(
 
             TitleCard(
                 title = uiState.title,
+                enabled = !uiState.isEditMode || uiState.reportStatus == 1, // قفل الخيار حسب الحالة
                 onTitleChanged = { viewModel.onTitleChanged(it) }
             )
 
@@ -252,6 +256,7 @@ fun CitizenAddReportScreen(
             DraftContentCard(
                 content = uiState.draftContent,
                 isGenerating = uiState.isGeneratingDraft,
+                enabled = !uiState.isEditMode || uiState.reportStatus == 1, // قفل الخيار حسب الحالة
                 onContentChanged = { viewModel.onDraftContentChanged(it) }
             )
 
@@ -261,8 +266,9 @@ fun CitizenAddReportScreen(
                 // ── EDIT MODE: Save Changes + Delete Report ─────────────────
 
                 OutlinedButton(
+                    // ✅ قفل الزرار تماماً إذا كانت الحالة أي شيء غير 1 (Under Review)
                     onClick = { viewModel.updateReport() },
-                    enabled = !uiState.isSubmitting && !uiState.isDeleting,
+                    enabled = uiState.reportStatus == 1 && !uiState.isSubmitting && !uiState.isDeleting,
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(52.dp),
@@ -289,7 +295,7 @@ fun CitizenAddReportScreen(
 
                 Button(
                     onClick = { showDeleteConfirmation = true },
-                    enabled = !uiState.isSubmitting && !uiState.isDeleting,
+                    enabled = uiState.reportStatus == 1 && !uiState.isSubmitting && !uiState.isDeleting,
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(52.dp),
@@ -398,8 +404,23 @@ fun CitizenAddReportScreen(
     if (showDeleteConfirmation) {
         AlertDialog(
             onDismissRequest = { showDeleteConfirmation = false },
-            title = { Text("Delete Report?", fontWeight = FontWeight.Bold) },
-            text = { Text("This action cannot be undone. Are you sure you want to delete this report?") },
+            containerColor = Color.White,
+            shape = RoundedCornerShape(16.dp),
+            title = {
+                Text(
+                    text = stringResource(R.string.delete_report_title),
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 17.sp,
+                    color = Color(0xFF1E293B)
+                )
+            },
+            text = {
+                Text(
+                    text = stringResource(R.string.delete_report_message),
+                    fontSize = 14.sp,
+                    color = Color(0xFF64748B)
+                )
+            },
             confirmButton = {
                 TextButton(
                     onClick = {
@@ -407,12 +428,19 @@ fun CitizenAddReportScreen(
                         viewModel.deleteReport()
                     }
                 ) {
-                    Text("Delete", color = Color(0xFFDC2626), fontWeight = FontWeight.Bold)
+                    Text(
+                        text = stringResource(R.string.delete_report_confirm),
+                        fontWeight = FontWeight.Bold,
+                        color = Color(0xFFDC2626)
+                    )
                 }
             },
             dismissButton = {
                 TextButton(onClick = { showDeleteConfirmation = false }) {
-                    Text("Cancel", color = Color(0xFF64748B))
+                    Text(
+                        text = stringResource(R.string.delete_report_cancel),
+                        color = Color(0xFF64748B)
+                    )
                 }
             }
         )
@@ -498,6 +526,7 @@ private fun SectionLabel(text: String, isAiBadge: Boolean = false) {
 @Composable
 private fun ProblemTypeCard(
     selectedType: String,
+    enabled: Boolean = true,
     onTypeChanged: (String) -> Unit
 ) {
     val options = listOf(
@@ -529,8 +558,8 @@ private fun ProblemTypeCard(
             )
             Spacer(modifier = Modifier.width(10.dp))
             ExposedDropdownMenuBox(
-                expanded = expanded,
-                onExpandedChange = { expanded = it }
+                expanded = expanded && enabled,
+                onExpandedChange = { if (enabled) expanded = it }
             ) {
                 OutlinedTextField(
                     value = selectedType,
@@ -539,26 +568,29 @@ private fun ProblemTypeCard(
                         .fillMaxWidth()
                         .menuAnchor(),
                     singleLine = true,
+                    enabled = enabled,
                     textStyle = MaterialTheme.typography.bodyMedium.copy(
-                        color = Color(0xFF1E293B),
+                        color = if (enabled) Color(0xFF1E293B) else Color(0xFF94A3B8),
                         fontWeight = FontWeight.SemiBold
                     ),
                     colors = OutlinedTextFieldDefaults.colors(
                         focusedBorderColor = Primary,
                         unfocusedBorderColor = Color.Transparent,
+                        disabledBorderColor = Color.Transparent,
                         focusedContainerColor = Color.Transparent,
-                        unfocusedContainerColor = Color.Transparent
+                        unfocusedContainerColor = Color.Transparent,
+                        disabledContainerColor = Color.Transparent
                     ),
                     placeholder = {
                         Text("Select or enter problem type", color = Color(0xFFCBD5E1))
                     },
                     trailingIcon = {
-                        ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded)
+                        if (enabled) ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded)
                     }
                 )
 
                 ExposedDropdownMenu(
-                    expanded = expanded,
+                    expanded = expanded && enabled,
                     onDismissRequest = { expanded = false }
                 ) {
                     options.forEach { option ->
@@ -636,7 +668,7 @@ private fun PhotoCaptureCard(
             shape = RoundedCornerShape(16.dp)
         ) {
             when {
-                isSaving -> {
+                isSaving && photoPath == null -> {
                     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                         CircularProgressIndicator(color = Primary, strokeWidth = 2.dp)
                     }
@@ -708,6 +740,7 @@ private fun PhotoCaptureCard(
 @Composable
 private fun LocationCard(
     location: String,
+    enabled: Boolean = true,
     onLocationChanged: (String) -> Unit
 ) {
     Surface(
@@ -733,8 +766,9 @@ private fun LocationCard(
                 value = location,
                 onValueChange = onLocationChanged,
                 singleLine = true,
+                enabled = enabled,
                 textStyle = MaterialTheme.typography.bodyMedium.copy(
-                    color = Color(0xFF1E293B),
+                    color = if (enabled) Color(0xFF1E293B) else Color(0xFF94A3B8),
                     fontWeight = FontWeight.SemiBold
                 ),
                 placeholder = {
@@ -747,8 +781,10 @@ private fun LocationCard(
                 colors = OutlinedTextFieldDefaults.colors(
                     focusedBorderColor = Primary,
                     unfocusedBorderColor = Color.Transparent,
+                    disabledBorderColor = Color.Transparent,
                     focusedContainerColor = Color.Transparent,
-                    unfocusedContainerColor = Color.Transparent
+                    unfocusedContainerColor = Color.Transparent,
+                    disabledContainerColor = Color.Transparent
                 )
             )
         }
@@ -758,6 +794,7 @@ private fun LocationCard(
 @Composable
 private fun TitleCard(
     title: String,
+    enabled: Boolean = true,
     onTitleChanged: (String) -> Unit
 ) {
     Surface(
@@ -783,8 +820,9 @@ private fun TitleCard(
                 value = title,
                 onValueChange = onTitleChanged,
                 singleLine = true,
+                enabled = enabled,
                 textStyle = MaterialTheme.typography.bodyMedium.copy(
-                    color = Color(0xFF1E293B),
+                    color = if (enabled) Color(0xFF1E293B) else Color(0xFF94A3B8),
                     fontWeight = FontWeight.SemiBold
                 ),
                 placeholder = {
@@ -797,8 +835,10 @@ private fun TitleCard(
                 colors = OutlinedTextFieldDefaults.colors(
                     focusedBorderColor = Primary,
                     unfocusedBorderColor = Color.Transparent,
+                    disabledBorderColor = Color.Transparent,
                     focusedContainerColor = Color.Transparent,
-                    unfocusedContainerColor = Color.Transparent
+                    unfocusedContainerColor = Color.Transparent,
+                    disabledContainerColor = Color.Transparent
                 )
             )
         }
@@ -809,6 +849,7 @@ private fun TitleCard(
 private fun DraftContentCard(
     content: String,
     isGenerating: Boolean,
+    enabled: Boolean = true,
     onContentChanged: (String) -> Unit
 ) {
     Surface(
@@ -841,18 +882,21 @@ private fun DraftContentCard(
                 OutlinedTextField(
                     value = content,
                     onValueChange = onContentChanged,
+                    enabled = enabled,
                     modifier = Modifier
                         .fillMaxWidth()
                         .defaultMinSize(minHeight = 160.dp),
                     textStyle = MaterialTheme.typography.bodyMedium.copy(
-                        color = Color(0xFF1E293B),
+                        color = if (enabled) Color(0xFF1E293B) else Color(0xFF94A3B8),
                         lineHeight = 22.sp
                     ),
                     colors = OutlinedTextFieldDefaults.colors(
                         focusedBorderColor = Primary,
                         unfocusedBorderColor = Color.Transparent,
+                        disabledBorderColor = Color.Transparent,
                         focusedContainerColor = Color.Transparent,
-                        unfocusedContainerColor = Color.Transparent
+                        unfocusedContainerColor = Color.Transparent,
+                        disabledContainerColor = Color.Transparent
                     ),
                     placeholder = {
                         Text(
@@ -868,18 +912,21 @@ private fun DraftContentCard(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.End
                 ) {
-                    TextButton(onClick = { /* TODO: open text editor */ }) {
+                    TextButton(
+                        onClick = { /* TODO: open text editor */ },
+                        enabled = enabled
+                    ) {
                         Icon(
                             imageVector = Icons.Default.Edit,
                             contentDescription = null,
-                            tint = Primary,
+                            tint = if (enabled) Primary else Color(0xFF94A3B8),
                             modifier = Modifier.size(16.dp)
                         )
                         Spacer(modifier = Modifier.width(4.dp))
                         Text(
                             text = stringResource(R.string.action_edit) + " " +
                                     stringResource(R.string.report_description),
-                            color = Primary,
+                            color = if (enabled) Primary else Color(0xFF94A3B8),
                             fontSize = 12.sp,
                             fontWeight = FontWeight.SemiBold
                         )

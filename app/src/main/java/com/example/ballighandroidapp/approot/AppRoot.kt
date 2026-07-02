@@ -48,6 +48,7 @@ import com.example.ballighandroidapp.features.citizen.view.CitizenNotificationSc
 import com.example.ballighandroidapp.features.citizen.viewmodel.CitizenMainViewModel
 import com.example.ballighandroidapp.features.citizen.viewmodel.CitizenAccountViewModel
 import com.example.ballighandroidapp.features.citizen.viewmodel.NotificationViewModel
+import com.example.ballighandroidapp.features.employee.view.EmployeeDashboardScreen
 import com.example.ballighandroidapp.helpers.local.AppPreferences
 import com.example.ballighandroidapp.ui.theme.Primary
 
@@ -68,6 +69,18 @@ sealed class BottomNavScreen(val route: String, val title: Int, val icon: ImageV
     object Home : BottomNavScreen("home_tab", R.string.nav_home, Icons.Default.Home)
     object Reports : BottomNavScreen("reports_tab", R.string.nav_reports, Icons.Outlined.Assignment)
     object Account : BottomNavScreen("account_tab", R.string.nav_my_account, Icons.Default.Person)
+}
+
+@Composable
+fun rememberSafeNavigation(onNavigate: () -> Unit): () -> Unit {
+    var lastClickTime by remember { mutableStateOf(0L) }
+    return {
+        val currentTime = System.currentTimeMillis()
+        if (currentTime - lastClickTime > 500) {
+            lastClickTime = currentTime
+            onNavigate()
+        }
+    }
 }
 
 @Composable
@@ -157,25 +170,40 @@ fun AppRoot() {
                 }
             }
 
+            val safeEmployeeNotifClick = rememberSafeNavigation {
+                navController.navigate(Screen.Notifications.route)
+            }
+
             when (userRole) {
                 3 -> {
                     AdminDashboardScreen(onLogout = handleLogout)
                 }
                 2 -> {
-                    EmployeeDashboardScreen(onLogout = handleLogout)
+                    EmployeeDashboardScreen(
+                        onLogout = handleLogout,
+                        onNotificationsClick = safeEmployeeNotifClick,
+                    )
                 }
                 else -> {
                     val accountViewModel: CitizenAccountViewModel = hiltViewModel()
                     LaunchedEffect(Unit) {
                         accountViewModel.prepareEdit()
                     }
+
+                    val safeCitizenNotifClick = rememberSafeNavigation {
+                        navController.navigate(Screen.Notifications.route)
+                    }
+                    val safeEditProfileClick = rememberSafeNavigation {
+                        navController.navigate(Screen.EditProfile.route)
+                    }
+
                     CitizenDashboard(
                         accountViewModel = accountViewModel,
-                        onEditProfile = { navController.navigate(Screen.EditProfile.route) },
+                        onEditProfile = safeEditProfileClick,
                         onAddReport = { reportId ->
                             navController.navigate(Screen.AddReport.createRoute(reportId))
                         },
-                        onNotificationsClick = { navController.navigate(Screen.Notifications.route) },
+                        onNotificationsClick = safeCitizenNotifClick,
                         onLogout = handleLogout
                     )
                 }
@@ -209,9 +237,14 @@ fun AppRoot() {
 
         composable(Screen.Notifications.route) {
             val notificationViewModel: NotificationViewModel = hiltViewModel()
+
+            val safeBackClick = rememberSafeNavigation {
+                navController.popBackStack()
+            }
+
             CitizenNotificationScreen(
                 viewModel = notificationViewModel,
-                onBack = { navController.popBackStack() }
+                onBack = safeBackClick
             )
         }
     }
@@ -233,22 +266,7 @@ fun AdminDashboardScreen(onLogout: () -> Unit) {
     }
 }
 
-@Composable
-fun EmployeeDashboardScreen(onLogout: () -> Unit) {
-    Box(
-        modifier = Modifier.fillMaxSize().background(Color(0xFFF4F6FA)),
-        contentAlignment = Alignment.Center
-    ) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Text("مرحباً بك في لوحة تحكم الموظف 💼", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = Primary)
-            Spacer(modifier = Modifier.height(16.dp))
-            Button(onClick = onLogout, colors = ButtonDefaults.buttonColors(containerColor = Color.Red)) {
-                Text("تسجيل الخروج", color = Color.White)
-            }
-        }
-    }
-}
-
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CitizenDashboard(
     accountViewModel: CitizenAccountViewModel,
@@ -259,6 +277,12 @@ fun CitizenDashboard(
 ) {
     val dashboardNavController = rememberNavController()
     val viewModel: CitizenMainViewModel = hiltViewModel()
+
+    val notificationViewModel: NotificationViewModel = hiltViewModel()
+    val notifState by notificationViewModel.uiState.collectAsState()
+    val hasUnread = remember(notifState.notifications) {
+        notifState.notifications.any { !it.isRead }
+    }
 
     val items = listOf(
         BottomNavScreen.Home,
@@ -308,12 +332,23 @@ fun CitizenDashboard(
                         modifier = Modifier.size(40.dp)
                     ) {
                         IconButton(onClick = onNotificationsClick) {
-                            Icon(
-                                imageVector = Icons.Default.Notifications,
-                                contentDescription = null,
-                                tint = Primary,
-                                modifier = Modifier.size(22.dp)
-                            )
+                            BadgedBox(
+                                badge = {
+                                    if (hasUnread) {
+                                        Badge(
+                                            containerColor = Color(0xFFDC2626),
+                                            modifier = Modifier.size(8.dp)
+                                        )
+                                    }
+                                }
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.Notifications,
+                                    contentDescription = null,
+                                    tint = Primary,
+                                    modifier = Modifier.size(22.dp)
+                                )
+                            }
                         }
                     }
                 }
@@ -354,12 +389,14 @@ fun CitizenDashboard(
                                         interactionSource = remember { MutableInteractionSource() },
                                         indication = null
                                     ) {
-                                        dashboardNavController.navigate(screen.route) {
-                                            popUpTo(dashboardNavController.graph.findStartDestination().id) {
-                                                saveState = true
+                                        if (currentDestination?.hierarchy?.any { it.route == screen.route } != true) {
+                                            dashboardNavController.navigate(screen.route) {
+                                                popUpTo(dashboardNavController.graph.findStartDestination().id) {
+                                                    saveState = true
+                                                }
+                                                launchSingleTop = true
+                                                restoreState = true
                                             }
-                                            launchSingleTop = true
-                                            restoreState = true
                                         }
                                     }
                                     .padding(horizontal = 16.dp, vertical = 8.dp)

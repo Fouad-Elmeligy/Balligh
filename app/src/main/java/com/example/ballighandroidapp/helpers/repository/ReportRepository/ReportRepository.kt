@@ -1,6 +1,7 @@
 package com.example.ballighandroidapp.helpers.local.data.repository
 
 import com.example.ballighandroidapp.helpers.local.data.entities.ReportEntity
+import com.example.ballighandroidapp.helpers.local.data.entities.UserEntity
 import kotlinx.coroutines.flow.Flow
 
 interface ReportRepository {
@@ -8,6 +9,7 @@ interface ReportRepository {
     suspend fun updateReport(report: ReportEntity)
     suspend fun deleteReport(report: ReportEntity)
     suspend fun getReportById(id: Int): ReportEntity?
+    suspend fun getUserById(userId: Int): UserEntity?
     fun getAllReports(): Flow<List<ReportEntity>>
     fun getReportsByUser(userId: Int): Flow<List<ReportEntity>>
     fun getReportsByStatus(statusId: Int): Flow<List<ReportEntity>>

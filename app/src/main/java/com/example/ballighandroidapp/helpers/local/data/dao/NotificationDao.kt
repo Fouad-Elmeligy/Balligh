@@ -20,4 +20,7 @@ interface NotificationDao {
 
     @Query("UPDATE notifications SET isRead = 2 WHERE userID = :userID")
     suspend fun markAllAsRead(userID: Int)
+
+    @Delete
+    suspend fun deleteNotification(notification: NotificationEntity)
 }

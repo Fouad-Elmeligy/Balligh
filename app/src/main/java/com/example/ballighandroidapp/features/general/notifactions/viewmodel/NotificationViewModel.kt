@@ -28,6 +28,8 @@ class NotificationViewModel @Inject constructor(
     private val _uiState = MutableStateFlow(NotificationUiState())
     val uiState: StateFlow<NotificationUiState> = _uiState.asStateFlow()
 
+    private var recentlyDeletedNotification: NotificationEntity? = null
+
     init {
         loadNotifications()
     }
@@ -50,6 +52,22 @@ class NotificationViewModel @Inject constructor(
     fun markAsRead(notifId: Int) {
         viewModelScope.launch {
             notificationRepository.markAsRead(notifId)
+        }
+    }
+
+    fun deleteNotification(notification: NotificationEntity) {
+        viewModelScope.launch {
+            recentlyDeletedNotification = notification
+            notificationRepository.deleteNotification(notification)
+        }
+    }
+
+    fun undoDelete() {
+        viewModelScope.launch {
+            recentlyDeletedNotification?.let {
+                notificationRepository.insertNotification(it)
+                recentlyDeletedNotification = null
+            }
         }
     }
 }

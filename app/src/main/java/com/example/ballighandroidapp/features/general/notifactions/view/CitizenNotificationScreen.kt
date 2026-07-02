@@ -10,9 +10,12 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -20,8 +23,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.ballighandroidapp.R
 import com.example.ballighandroidapp.components.NotificationItem
+import com.example.ballighandroidapp.approot.rememberSafeNavigation
 import com.example.ballighandroidapp.features.citizen.viewmodel.NotificationViewModel
 import com.example.ballighandroidapp.ui.theme.Primary
+import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -31,17 +36,32 @@ fun CitizenNotificationScreen(
 ) {
     val state by viewModel.uiState.collectAsState()
 
+    val snackbarHostState = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
+    val context = LocalContext.current   // ⬅️ الحل هنا
+
+    val safeBack = rememberSafeNavigation { onBack() }
+
     Scaffold(
         topBar = {
             TopAppBar(
                 title = { Text(stringResource(id = R.string.nav_notifications), fontWeight = FontWeight.Bold) },
                 navigationIcon = {
-                    IconButton(onClick = onBack) {
+                    IconButton(onClick = safeBack) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.White)
             )
+        },
+        snackbarHost = {
+            SnackbarHost(hostState = snackbarHostState) { data ->
+                Snackbar(
+                    snackbarData = data,
+                    containerColor = Color(0xFF1E293B),
+                    actionColor = Color(0xFF38BDF8)
+                )
+            }
         },
         containerColor = Color(0xFFF8FAFC)
     ) { innerPadding ->
@@ -86,7 +106,6 @@ fun CitizenNotificationScreen(
                         textAlign = TextAlign.Center,
                         lineHeight = 20.sp
                     )
-
                 }
             } else {
                 LazyColumn(
@@ -94,10 +113,30 @@ fun CitizenNotificationScreen(
                     contentPadding = PaddingValues(16.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    items(state.notifications) { notification ->
+                    items(
+                        items = state.notifications,
+                        key = { it.notifId }
+                    ) { notification ->
                         NotificationItem(
                             notification = notification,
-                            onClick = { viewModel.markAsRead(notification.notifId) }
+                            onClick = { viewModel.markAsRead(notification.notifId) },
+                            onDelete = {
+                                viewModel.deleteNotification(notification)
+
+                                scope.launch {
+                                    snackbarHostState.currentSnackbarData?.dismiss()
+
+                                    val result = snackbarHostState.showSnackbar(
+                                        message = context.getString(R.string.snackbar_notification_deleted),
+                                        actionLabel = context.getString(R.string.snackbar_action_undo),
+                                        duration = SnackbarDuration.Short
+                                    )
+
+                                    if (result == SnackbarResult.ActionPerformed) {
+                                        viewModel.undoDelete()
+                                    }
+                                }
+                            }
                         )
                     }
                 }

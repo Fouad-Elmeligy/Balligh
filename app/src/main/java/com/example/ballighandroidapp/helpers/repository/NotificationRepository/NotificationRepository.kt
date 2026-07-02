@@ -9,4 +9,5 @@ interface NotificationRepository {
     fun getUnreadNotifications(userId: Int): Flow<List<NotificationEntity>>
     suspend fun markAsRead(notifId: Int)
     suspend fun markAllAsRead(userId: Int)
+    suspend fun deleteNotification(notification: NotificationEntity)
 }

@@ -13,4 +13,5 @@ class NotificationRepositoryImpl @Inject constructor(
     override fun getUnreadNotifications(userId: Int): Flow<List<NotificationEntity>> = notificationDao.getUnreadNotifications(userId)
     override suspend fun markAsRead(notifId: Int) = notificationDao.markAsRead(notifId)
     override suspend fun markAllAsRead(userId: Int) = notificationDao.markAllAsRead(userId)
+    override suspend fun deleteNotification(notification: NotificationEntity) = notificationDao.deleteNotification(notification)
 }

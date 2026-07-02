@@ -41,22 +41,26 @@ object DatabaseModule {
     fun provideUserDao(database: BallighDatabase): UserDao {
         return database.userDao()
     }
+
     @Provides
     @Singleton
     fun provideUserRepository(userDao: UserDao): UserRepository {
         return UserRepositoryImpl(userDao)
     }
 
-
     @Provides
     @Singleton
     fun provideReportsDao(database: BallighDatabase): ReportDao {
         return database.reportDao()
     }
+
     @Provides
     @Singleton
-    fun provideReportsRepository(reportDao: ReportDao): ReportRepository {
-        return ReportRepositoryImpl(reportDao)
+    fun provideReportsRepository(
+        reportDao: ReportDao,
+        userDao: UserDao
+    ): ReportRepository {
+        return ReportRepositoryImpl(reportDao, userDao)
     }
 
     @Provides
@@ -64,6 +68,7 @@ object DatabaseModule {
     fun provideNotifactionDao(database: BallighDatabase): NotificationDao {
         return database.notificationDao()
     }
+
     @Provides
     @Singleton
     fun provideNotifactionsRepository(notificationDao: NotificationDao): NotificationRepository {
@@ -75,6 +80,7 @@ object DatabaseModule {
     fun provideActionLogDao(database: BallighDatabase): ActionLogDao {
         return database.actionsLogDao()
     }
+
     @Provides
     @Singleton
     fun provideActionLogRepository(actionLogDao: ActionLogDao): ActionLogRepository {
