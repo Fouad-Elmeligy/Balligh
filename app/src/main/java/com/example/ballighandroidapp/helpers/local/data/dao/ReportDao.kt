@@ -60,4 +60,7 @@ interface ReportDao {
 
     @Query("SELECT COUNT(*) FROM reports WHERE UserID = :userId")
     suspend fun getReportsCountByUserID(userId: Int): Int
+
+    @Query("UPDATE reports SET status = :status WHERE reportID = :reportId")
+    suspend fun updateStatus(reportId: Int, status: Int)
 }

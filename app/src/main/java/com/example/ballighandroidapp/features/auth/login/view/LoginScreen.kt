@@ -35,7 +35,7 @@ import com.example.ballighandroidapp.ui.theme.Primary
 
 @Composable
 fun LoginScreen(
-    onLoginSuccess: () -> Unit,
+    onLoginSuccess: (Int) -> Unit, // 👈 التعديل هنا: بنخليها تستقبل الـ role (Int)
     onNavigateToRegister: () -> Unit,
     onForgotPassword: () -> Unit,
     viewModel: LoginViewModel = hiltViewModel()
@@ -181,7 +181,11 @@ fun LoginScreen(
 
                     BallighButton(
                         text = stringResource(id = R.string.action_login),
-                        onClick = { viewModel.login(onLoginSuccess) }
+                        onClick = {
+                            // 🚨 التعديل السحري: بنمرر الـ callback للـ ViewModel
+                            // والـ ViewModel بدوره لازم يكون متعدل جواه سطر النجاح ليمرر الـ role للـ callback
+                            viewModel.login(onLoginSuccess)
+                        }
                     )
 
                     Spacer(modifier = Modifier.height(40.dp))

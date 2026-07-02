@@ -46,4 +46,6 @@ interface UserDao {
         LIMIT 1
     """)
     suspend fun getUserIdByCredentials(identifier: String, password: String): Int?
-}
+
+    @Query("UPDATE users SET accountStatus = :status WHERE userID = :id")
+    suspend fun updateStatus(id: Int, status: Int)}

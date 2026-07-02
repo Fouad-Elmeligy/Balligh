@@ -57,7 +57,8 @@ class LoginViewModel @Inject constructor(
         rememberMe = newValue
     }
 
-    fun login(onSuccess: () -> Unit) {
+    // 🚨 التعديل هنا: بنخلي الـ onSuccess تستقبل الـ Role كـ Int
+    fun login(onSuccess: (Int) -> Unit) {
         if (validate()) {
             viewModelScope.launch {
                 isLoading = true
@@ -66,13 +67,14 @@ class LoginViewModel @Inject constructor(
                     if (user != null) {
                         // Always store the current session ID so the dashboard can load the profile
                         appPreferences.loggedInNationalId = nationalId
-                        
+
                         // Persistent login flag only if Remember Me is checked
                         if (rememberMe) {
                             appPreferences.isUserLoggedIn = true
                         }
-                        
-                        onSuccess()
+
+                        // 🚨 تمرير الـ role الحقيقي الخاص بالمستخدم للـ Navigation عشان يوجه صح
+                        onSuccess(user.role)
                     } else {
                         generalErrorResId = R.string.error_invalid_credentials
                     }
