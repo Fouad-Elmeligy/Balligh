@@ -25,6 +25,11 @@ class AppPreferences @Inject constructor(
         get() = prefs.getString(KEY_LOGGED_IN_NATIONAL_ID, null)
         set(value) = prefs.edit().putString(KEY_LOGGED_IN_NATIONAL_ID, value).apply()
 
+    /** Role of the logged-in user: 1 = Citizen, 2 = Employee (Official), 3 = Admin */
+    var loggedInRole: Int
+        get() = prefs.getInt(KEY_LOGGED_IN_ROLE, 0)
+        set(value) = prefs.edit().putInt(KEY_LOGGED_IN_ROLE, value).apply()
+
     var isNotificationsEnabled: Boolean
         get() = prefs.getBoolean(KEY_NOTIFICATIONS_ENABLED, true)
         set(value) = prefs.edit().putBoolean(KEY_NOTIFICATIONS_ENABLED, value).apply()
@@ -33,6 +38,7 @@ class AppPreferences @Inject constructor(
         prefs.edit()
             .putBoolean(KEY_IS_USER_LOGGED_IN, false)
             .putString(KEY_LOGGED_IN_NATIONAL_ID, null)
+            .putInt(KEY_LOGGED_IN_ROLE, 0)
             .apply()
     }
 
@@ -40,6 +46,12 @@ class AppPreferences @Inject constructor(
         private const val KEY_FIRST_TIME_LAUNCH = "is_first_time_launch"
         private const val KEY_IS_USER_LOGGED_IN = "is_user_logged_in"
         private const val KEY_LOGGED_IN_NATIONAL_ID = "logged_in_national_id"
+        private const val KEY_LOGGED_IN_ROLE = "logged_in_role"
         private const val KEY_NOTIFICATIONS_ENABLED = "is_notifications_enabled"
+
+        /** Role constants matching UserEntity.role */
+        const val ROLE_CITIZEN = 1
+        const val ROLE_OFFICIAL = 2
+        const val ROLE_ADMIN = 3
     }
 }

@@ -9,8 +9,8 @@ interface NotificationDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertNotification(notification: NotificationEntity)
 
-    @Query("SELECT * FROM notifications WHERE userId = :userID ORDER BY timeDelivered DESC")
-    fun getNotificationsByUser(userID: Int): Flow<List<NotificationEntity>>
+    @Query("SELECT * FROM notifications WHERE userId = :nationalID ORDER BY timeDelivered DESC")
+    fun getNotificationsByUser(nationalID: Int): Flow<List<NotificationEntity>>
 
     @Query("SELECT * FROM notifications WHERE userId = :userID AND isRead = 1 ORDER BY timeDelivered DESC")
     fun getUnreadNotifications(userID: Int): Flow<List<NotificationEntity>>

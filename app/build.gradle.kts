@@ -1,10 +1,11 @@
-    plugins {
-        alias(libs.plugins.android.application)
-        alias(libs.plugins.kotlin.android)
-        alias(libs.plugins.kotlin.compose)
-        alias(libs.plugins.ksp)
-        alias(libs.plugins.hilt)
-    }
+plugins {
+    alias(libs.plugins.android.application)
+    alias(libs.plugins.kotlin.android)
+    alias(libs.plugins.kotlin.compose)
+    alias(libs.plugins.kotlin.serialization)
+    alias(libs.plugins.ksp)
+    alias(libs.plugins.hilt)
+}
 
 android {
     namespace = "com.example.ballighandroidapp"
@@ -51,6 +52,7 @@ dependencies {
     implementation("androidx.room:room-ktx:${room_version}")
     implementation("androidx.navigation:navigation-compose:$nav_version")
     implementation("androidx.compose.material:material-icons-extended")
+    implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.7.3")
 
     implementation(libs.hilt.android)
     ksp(libs.hilt.compiler)

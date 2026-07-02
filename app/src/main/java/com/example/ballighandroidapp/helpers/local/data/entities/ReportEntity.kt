@@ -23,6 +23,7 @@ data class ReportEntity(
     val userID: Int,
     val photoUrl: String,
     val problemType: String,
+    val responsibleDepartment: String = "", // Auto Filled based on problemType
     val severity: Int, // 1: Low, 2: Medium, 3: Critical
     val title: String,
     val content: String,

@@ -100,7 +100,7 @@ class RegisterViewModel @Inject constructor(
                         nationalID = nationalId,
                         password = password,
                         phone = phone,
-                        role = 1, // Default role: Citizen
+                        role = appPreferences.loggedInRole, // Default role: Citizen
                         district = "", // Default empty
                         accountStatus = 1 // Active
                     )

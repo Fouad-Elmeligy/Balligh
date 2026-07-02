@@ -1,5 +1,6 @@
 package com.example.ballighandroidapp.features.citizen.view
 
+import android.annotation.SuppressLint
 import android.widget.Toast
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
@@ -38,6 +39,7 @@ import com.example.ballighandroidapp.ui.theme.Error
 import com.example.ballighandroidapp.ui.theme.Primary
 import android.app.Activity
 import com.example.ballighandroidapp.helpers.LocaleHelper
+@SuppressLint("LocalContextGetResourceValueCall")
 @Composable
 fun CitizenAccountScreen(
     viewModel: CitizenAccountViewModel,
