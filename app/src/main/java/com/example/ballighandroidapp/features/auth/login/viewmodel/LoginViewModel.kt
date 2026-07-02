@@ -80,6 +80,11 @@ class LoginViewModel @Inject constructor(
                 try {
                     val user = userRepository.loginWithNationalID(nationalId, password)
                     if (user != null) {
+                        if (user.accountStatus == 2) { // means blocked
+                            generalErrorResId = R.string.error_account_blocked
+                            return@launch
+                        }
+
                         appPreferences.loggedInNationalId = nationalId
                         appPreferences.currentUserRole = 1 // Citizen
 

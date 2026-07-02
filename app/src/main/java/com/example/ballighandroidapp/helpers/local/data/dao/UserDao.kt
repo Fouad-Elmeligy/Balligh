@@ -12,6 +12,9 @@ interface UserDao {
     @Update
     suspend fun updateUser(user: UserEntity)
 
+    @Query("UPDATE users SET accountStatus = :status WHERE userID = :userId")
+    suspend fun updateUserStatus(userId: Int, status: Int)
+
     @Query("SELECT * FROM users WHERE userID = :id")
     suspend fun getUserById(id: Int): UserEntity?
 

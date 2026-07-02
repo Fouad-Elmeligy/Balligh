@@ -6,6 +6,7 @@ import kotlinx.coroutines.flow.Flow
 interface UserRepository {
     suspend fun insertUser(user: UserEntity)
     suspend fun updateUser(user: UserEntity)
+    suspend fun updateUserStatus(userId: Int, status: Int)
     suspend fun getUserById(id: Int): UserEntity?
     fun getUserByNationalID(nationalID: String): Flow<UserEntity?>
     fun getAllUsers(): Flow<List<UserEntity>>

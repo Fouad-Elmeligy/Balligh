@@ -389,4 +389,5 @@
     <string name="action_back">رجوع</string>
     <string name="admin_role_title">مسؤول النظام</string>
     <string name="admin_system_security_settings">إعدادات النظام والأمان</string>
+    <string name="admin_report_details_placeholder">تفاصيل البلاغ رقم: %1$d (استبدل هذا بـ InspectReportScreen المعرفة عندك)</string>
 </resources>

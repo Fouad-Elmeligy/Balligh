@@ -28,7 +28,6 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
@@ -45,7 +44,7 @@ import coil.compose.AsyncImage
 import com.example.ballighandroidapp.R
 import com.example.ballighandroidapp.components.CitizenReportCard
 import com.example.ballighandroidapp.features.admin.viewmodel.AdminViewModel
-import com.example.ballighandroidapp.helpers.local.data.entities.ReportEntity
+import com.example.ballighandroidapp.features.employee.reportdetailsemployee.view.EmployeeReportDetailsScreen
 import com.example.ballighandroidapp.helpers.local.data.entities.UserEntity
 import com.example.ballighandroidapp.ui.theme.Primary
 
@@ -55,7 +54,10 @@ private object AdminRoutes {
     const val ACCOUNT = "admin_account"
     const val ALL_REPORTS = "admin_all_reports"
     const val USER_DETAILS = "admin_user_details/{nationalId}"
+    const val REPORT_DETAILS = "admin_report_details/{reportId}"
+
     fun userDetails(nationalId: String) = "admin_user_details/$nationalId"
+    fun reportDetails(reportId: Int) = "admin_report_details/$reportId"
 }
 
 sealed class AdminBottomNav(val route: String, val titleRes: Int, val icon: ImageVector, val unselectedIcon: ImageVector) {
@@ -104,6 +106,18 @@ fun AdminDashboardScreen(
             ) { backStackEntry ->
                 val nationalId = backStackEntry.arguments?.getString("nationalId") ?: ""
                 AdminUserDetailsScreen(nationalId, viewModel, adminNavController)
+            }
+
+            composable(
+                route = AdminRoutes.REPORT_DETAILS,
+                arguments = listOf(navArgument("reportId") { type = NavType.IntType })
+            ) { backStackEntry ->
+                val reportId = backStackEntry.arguments?.getInt("reportId") ?: 0
+
+                EmployeeReportDetailsScreen(
+                    reportId = reportId,
+                    onBack = { adminNavController.popBackStack() }
+                )
             }
         }
     }
@@ -363,6 +377,7 @@ fun ManageUsersScreen(viewModel: AdminViewModel, navController: NavHostControlle
 fun AdminUserDetailsScreen(nationalId: String, viewModel: AdminViewModel, navController: NavHostController) {
     val users by viewModel.allUsers.collectAsState()
     val reports by viewModel.allReports.collectAsState()
+
     val user = users.find { it.nationalID == nationalId }
     val userReports = reports.filter { it.userID == user?.userID }
 
@@ -428,7 +443,7 @@ fun AdminUserDetailsScreen(nationalId: String, viewModel: AdminViewModel, navCon
                 shape = RoundedCornerShape(12.dp)
             ) { Text(stringResource(id = R.string.admin_activate_account), fontSize = 12.sp) }
             Button(
-                onClick = { /* Implement Deactivate if separate from Block */ },
+                onClick = { user?.let { viewModel.deactivateUser(it.userID) } },
                 modifier = Modifier.weight(1f),
                 colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFF59E0B)),
                 shape = RoundedCornerShape(12.dp)
@@ -441,7 +456,13 @@ fun AdminUserDetailsScreen(nationalId: String, viewModel: AdminViewModel, navCon
             ) { Text(stringResource(id = R.string.admin_block_account), fontSize = 12.sp) }
         }
 
-        Spacer(modifier = Modifier.height(32.dp))
+        Spacer(modifier = Modifier.height(8.dp))
+
+        user?.let {
+            AdminStatusBadge(status = it.accountStatus)
+        }
+
+        Spacer(modifier = Modifier.height(24.dp))
         HorizontalDivider()
         Spacer(modifier = Modifier.height(16.dp))
 
@@ -458,7 +479,10 @@ fun AdminUserDetailsScreen(nationalId: String, viewModel: AdminViewModel, navCon
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             items(userReports) { report ->
-                CitizenReportCard(report = report, onClick = {})
+                CitizenReportCard(
+                    report = report,
+                    onClick = { navController.navigate(AdminRoutes.reportDetails(report.reportID)) }
+                )
             }
         }
     }
@@ -573,7 +597,10 @@ fun AdminAllReportsScreen(viewModel: AdminViewModel, navController: NavHostContr
 
         LazyColumn(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             items(reports) { report ->
-                CitizenReportCard(report = report, onClick = {})
+                CitizenReportCard(
+                    report = report,
+                    onClick = { navController.navigate(AdminRoutes.reportDetails(report.reportID)) }
+                )
             }
         }
     }

@@ -35,19 +35,30 @@ class AdminViewModel @Inject constructor(
             initialValue = emptyList()
         )
 
+    /**
+     * Updates user status to Active (1).
+     */
     fun activateUser(userId: Int) {
         viewModelScope.launch {
-            userRepository.getUserById(userId)?.let {
-                userRepository.updateUser(it.copy(accountStatus = 1)) // 1: Active
-            }
+            userRepository.updateUserStatus(userId, 1)
         }
     }
 
+    /**
+     * Updates user status to Blocked (2).
+     */
     fun blockUser(userId: Int) {
         viewModelScope.launch {
-            userRepository.getUserById(userId)?.let {
-                userRepository.updateUser(it.copy(accountStatus = 2)) // 2: Blocked
-            }
+            userRepository.updateUserStatus(userId, 2)
+        }
+    }
+
+    /**
+     * Updates user status to Deactivated (3).
+     */
+    fun deactivateUser(userId: Int) {
+        viewModelScope.launch {
+            userRepository.updateUserStatus(userId, 3)
         }
     }
 

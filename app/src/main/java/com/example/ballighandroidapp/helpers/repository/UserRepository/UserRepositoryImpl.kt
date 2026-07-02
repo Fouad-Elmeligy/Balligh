@@ -10,6 +10,7 @@ class UserRepositoryImpl @Inject constructor(
 ) : UserRepository {
     override suspend fun insertUser(user: UserEntity) = userDao.insertUser(user)
     override suspend fun updateUser(user: UserEntity) = userDao.updateUser(user)
+    override suspend fun updateUserStatus(userId: Int, status: Int) = userDao.updateUserStatus(userId, status)
     override suspend fun getUserById(id: Int): UserEntity? = userDao.getUserById(id)
     override fun getUserByNationalID(nationalID: String): Flow<UserEntity?> = userDao.getUserByNationalID(nationalID)
     override fun getAllUsers(): Flow<List<UserEntity>> = userDao.getAllUsers()
