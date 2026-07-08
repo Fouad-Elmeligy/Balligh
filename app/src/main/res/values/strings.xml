@@ -410,4 +410,6 @@
     <string name="admin_role_title">System Administrator</string>
     <string name="admin_system_security_settings">System &amp; Security Settings</string>
     <string name="admin_report_details_placeholder">Report Details No: %1$d (Replace this with your defined InspectReportScreen)</string>
+    <string name="error_account_deactivated">This account is currently deactivated.</string>
+    <string name="error_account_unknown">You cannot submit a report, please contact support.</string>
 </resources>

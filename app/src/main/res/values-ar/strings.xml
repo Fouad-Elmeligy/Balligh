@@ -390,4 +390,6 @@
     <string name="admin_role_title">مسؤول النظام</string>
     <string name="admin_system_security_settings">إعدادات النظام والأمان</string>
     <string name="admin_report_details_placeholder">تفاصيل البلاغ رقم: %1$d (استبدل هذا بـ InspectReportScreen المعرفة عندك)</string>
+    <string name="error_account_deactivated">هذا الحساب غير نشط حالياً.</string>
+    <string name="error_account_unknown">لا يمكنك تقديم بلاغ، يرجى مراجعة الدعم الفني.</string>
 </resources>

@@ -16,7 +16,8 @@ data class CitizenHomeUiState(
     val userName: String? = null,
     val totalReports: Int = 0,
     val resolvedReports: Int = 0,
-    val latestReports: List<ReportEntity> = emptyList()
+    val latestReports: List<ReportEntity> = emptyList(),
+    val accountStatus: Int = 1 // 👈 أضفنا المتغير هنا مع قيمة افتراضية Active (1)
 )
 
 data class CitizenReportsUiState(
@@ -58,7 +59,8 @@ class CitizenMainViewModel @Inject constructor(
                         userName = user.fullName,
                         totalReports = list.size,
                         resolvedReports = resolvedCount,
-                        latestReports = list.take(2)
+                        latestReports = list.take(2),
+                        accountStatus = user.accountStatus
                     )
                 }
             }.collect { state ->
@@ -83,7 +85,7 @@ class CitizenMainViewModel @Inject constructor(
                     reportRepository.getReportsByUser(user.userID)
                         .combine(_selectedFilterFlow) { reportsList, currentFilter ->
                             when (currentFilter) {
-                                0 -> reportsList // الكل
+                                0 -> reportsList // All
                                 1 -> reportsList.filter { it.status == 1 } // Under Review
                                 2 -> reportsList.filter { it.status == 2 } // Waiting
                                 3 -> reportsList.filter { it.status == 3 } // Solved
