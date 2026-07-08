@@ -50,15 +50,14 @@ class EmployeeReportDetailsViewModel @Inject constructor(
         viewModelScope.launch {
             val report = reportRepository.getReportById(reportId)
             if (report != null) {
-                // Fetch citizen details using the new repository method
                 val citizen = reportRepository.getUserById(report.userID)
-                _uiState.update { 
+                _uiState.update {
                     it.copy(
-                        report = report, 
+                        report = report,
                         citizenName = citizen?.fullName ?: "Unknown",
                         citizenPhone = citizen?.phone ?: "N/A",
-                        isLoading = false 
-                    ) 
+                        isLoading = false
+                    )
                 }
             } else {
                 _uiState.update { it.copy(isLoading = false, errorMessage = "Report not found") }
@@ -72,23 +71,20 @@ class EmployeeReportDetailsViewModel @Inject constructor(
         _uiState.update { it.copy(isUpdating = true) }
         viewModelScope.launch {
             try {
-                // 1. Update the report in the database
                 val updatedReport = currentReport.copy(
                     status = newStatus,
                     severity = newSeverity
                 )
                 reportRepository.updateReport(updatedReport)
 
-                // 2. Automatically generate and send a notification to the citizen
-                val notificationMessage = getNotificationMessage(newStatus, currentReport.title)
+                val notificationMessage = getNotificationMessage(newStatus, currentReport.title, message)
                 val notification = NotificationEntity(
                     userID = currentReport.userID,
                     message = notificationMessage,
-                    isRead = false // Assuming Boolean as per entity definition
+                    isRead = false
                 )
                 notificationRepository.insertNotification(notification)
-                
-                // Update UI state to reflect success
+
                 _uiState.update { it.copy(report = updatedReport, isUpdating = false, updateSuccess = true) }
             } catch (e: Exception) {
                 _uiState.update { it.copy(isUpdating = false, errorMessage = e.message) }
@@ -96,10 +92,7 @@ class EmployeeReportDetailsViewModel @Inject constructor(
         }
     }
 
-    /**
-     * Generates a localized notification message based on the report status.
-     */
-    private fun getNotificationMessage(status: Int, reportTitle: String): String {
+    private fun getNotificationMessage(status: Int, reportTitle: String, employeeMessage: String): String {
         val titlePrefix = context.getString(R.string.report_status) + ": "
         val messageBody = when (status) {
             1 -> context.getString(R.string.status_message_under_review, reportTitle)
@@ -108,7 +101,12 @@ class EmployeeReportDetailsViewModel @Inject constructor(
             4 -> context.getString(R.string.status_message_closed, reportTitle)
             else -> context.getString(R.string.status_received)
         }
-        return titlePrefix + messageBody
+
+        return if (employeeMessage.isNotBlank()) {
+            "$titlePrefix$messageBody\n\n${employeeMessage.trim()}"
+        } else {
+            titlePrefix + messageBody
+        }
     }
 
     fun resetUpdateSuccess() {

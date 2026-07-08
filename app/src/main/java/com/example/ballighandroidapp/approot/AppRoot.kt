@@ -50,7 +50,7 @@ import com.example.ballighandroidapp.features.citizen.viewmodel.CitizenAccountVi
 import com.example.ballighandroidapp.features.citizen.viewmodel.NotificationViewModel
 import com.example.ballighandroidapp.features.admin.view.AdminDashboardScreen
 import com.example.ballighandroidapp.features.admin.viewmodel.AdminViewModel
-import com.example.ballighandroidapp.features.employee.view.EmployeeDashboardScreen // 👈 استيراد شاشتك الأصلية للموظف
+import com.example.ballighandroidapp.features.employee.view.EmployeeDashboardScreen
 import com.example.ballighandroidapp.helpers.local.AppPreferences
 import com.example.ballighandroidapp.ui.theme.Primary
 
@@ -166,6 +166,7 @@ fun AppRoot() {
 
         composable(Screen.Dashboard.route) {
             val accountViewModel: CitizenAccountViewModel = hiltViewModel()
+            val citizenNotificationViewModel: NotificationViewModel = hiltViewModel()
 
             LaunchedEffect(Unit) {
                 accountViewModel.prepareEdit()
@@ -173,6 +174,7 @@ fun AppRoot() {
 
             CitizenDashboard(
                 accountViewModel = accountViewModel,
+                notificationViewModel = citizenNotificationViewModel,
                 onEditProfile = { navController.navigate(Screen.EditProfile.route) },
                 onAddReport = { reportId ->
                     navController.navigate(Screen.AddReport.createRoute(reportId))
@@ -181,20 +183,19 @@ fun AppRoot() {
                 onLogout = {
                     appPreferences.logout()
                     navController.navigate(Screen.Login.route) {
-                        popUpTo(Screen.Dashboard.route) { inclusive = true }
+                        popUpTo(0) { inclusive = true }
                     }
                 }
             )
         }
 
-        // 👈 تم استدعاء شاشتك الأصلية هنا وتمرير العمليات اللازمة لها بنجاح
         composable(Screen.EmployeeDashboard.route) {
             EmployeeDashboardScreen(
                 onNotificationsClick = { navController.navigate(Screen.Notifications.route) },
                 onLogout = {
                     appPreferences.logout()
                     navController.navigate(Screen.Login.route) {
-                        popUpTo(Screen.EmployeeDashboard.route) { inclusive = true }
+                        popUpTo(0) { inclusive = true }
                     }
                 }
             )
@@ -208,7 +209,7 @@ fun AppRoot() {
                 onLogout = {
                     appPreferences.logout()
                     navController.navigate(Screen.Login.route) {
-                        popUpTo(Screen.AdminDashboard.route) { inclusive = true }
+                        popUpTo(0) { inclusive = true }
                     }
                 }
             )
@@ -240,9 +241,10 @@ fun AppRoot() {
         }
 
         composable(Screen.Notifications.route) {
-            val notificationViewModel: NotificationViewModel = hiltViewModel()
+            val screenNotificationViewModel: NotificationViewModel = hiltViewModel()
+
             CitizenNotificationScreen(
-                viewModel = notificationViewModel,
+                viewModel = screenNotificationViewModel,
                 onBack = { navController.popBackStack() }
             )
         }
@@ -252,6 +254,7 @@ fun AppRoot() {
 @Composable
 fun CitizenDashboard(
     accountViewModel: CitizenAccountViewModel,
+    notificationViewModel: NotificationViewModel,
     onEditProfile: () -> Unit,
     onAddReport: (Int?) -> Unit,
     onNotificationsClick: () -> Unit,
@@ -259,6 +262,10 @@ fun CitizenDashboard(
 ) {
     val dashboardNavController = rememberNavController()
     val viewModel: CitizenMainViewModel = hiltViewModel()
+    val notificationState by notificationViewModel.uiState.collectAsState()
+    val hasUnreadNotifications = remember(notificationState.notifications) {
+        notificationState.notifications.any { !it.isRead }
+    }
 
     val items = listOf(
         BottomNavScreen.Home,
@@ -307,13 +314,24 @@ fun CitizenDashboard(
                         color = Primary.copy(alpha = 0.08f),
                         modifier = Modifier.size(40.dp)
                     ) {
-                        IconButton(onClick = onNotificationsClick) {
-                            Icon(
-                                imageVector = Icons.Default.Notifications,
-                                contentDescription = null,
-                                tint = Primary,
-                                modifier = Modifier.size(22.dp)
-                            )
+                        Box(contentAlignment = Alignment.TopEnd) {
+                            IconButton(onClick = onNotificationsClick) {
+                                Icon(
+                                    imageVector = Icons.Default.Notifications,
+                                    contentDescription = null,
+                                    tint = Primary,
+                                    modifier = Modifier.size(22.dp)
+                                )
+                            }
+                            if (hasUnreadNotifications) {
+                                Box(
+                                    modifier = Modifier
+                                        .padding(top = 8.dp, end = 8.dp)
+                                        .size(9.dp)
+                                        .clip(CircleShape)
+                                        .background(Color(0xFFEF4444))
+                                )
+                            }
                         }
                     }
                 }

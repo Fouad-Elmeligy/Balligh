@@ -8,6 +8,7 @@ import com.example.ballighandroidapp.helpers.local.data.repository.NotificationR
 import com.example.ballighandroidapp.helpers.local.data.repository.UserRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -29,19 +30,31 @@ class NotificationViewModel @Inject constructor(
     val uiState: StateFlow<NotificationUiState> = _uiState.asStateFlow()
 
     private var recentlyDeletedNotification: NotificationEntity? = null
+    private var searchJob: Job? = null
 
     init {
         loadNotifications()
     }
 
-    private fun loadNotifications() {
-        viewModelScope.launch {
-            val nationalId = appPreferences.loggedInNationalId ?: return@launch
+    fun loadNotifications() {
+        searchJob?.cancel()
+        _uiState.update { it.copy(isLoading = true) }
+
+        searchJob = viewModelScope.launch {
+            val nationalId = appPreferences.loggedInNationalId
+
+            if (nationalId.isNullOrEmpty()) {
+                _uiState.update { it.copy(notifications = emptyList(), isLoading = false) }
+                return@launch
+            }
 
             userRepository.getUserByNationalID(nationalId)
                 .flatMapLatest { user ->
-                    if (user == null) return@flatMapLatest flowOf(emptyList<NotificationEntity>())
-                    notificationRepository.getNotificationsByUser(user.userID)
+                    if (user == null) {
+                        flowOf(emptyList<NotificationEntity>())
+                    } else {
+                        notificationRepository.getNotificationsByUser(user.userID)
+                    }
                 }
                 .collect { list ->
                     _uiState.update { it.copy(notifications = list, isLoading = false) }

@@ -114,8 +114,10 @@ fun CitizenNotificationScreen(
                         items = state.notifications,
                         key = { it.notifId }
                     ) { notification ->
+                        val currentNotification = remember(notification) { notification }
+
                         NotificationItem(
-                            notification = notification,
+                            notification = currentNotification,
                             onClick = { viewModel.markAsRead(notification.notifId) },
                             onDelete = {
                                 viewModel.deleteNotification(notification)

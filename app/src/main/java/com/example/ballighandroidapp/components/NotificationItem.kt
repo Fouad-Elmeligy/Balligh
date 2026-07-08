@@ -48,6 +48,12 @@ fun NotificationItem(
         }
     )
 
+    LaunchedEffect(notification.notifId) {
+        if (dismissState.currentValue != SwipeToDismissBoxValue.Settled) {
+            dismissState.snapTo(SwipeToDismissBoxValue.Settled)
+        }
+    }
+
     SwipeToDismissBox(
         state = dismissState,
         enableDismissFromStartToEnd = false,

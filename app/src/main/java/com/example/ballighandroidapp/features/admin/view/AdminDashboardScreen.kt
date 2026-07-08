@@ -77,7 +77,7 @@ fun AdminDashboardScreen(
     Scaffold(
         containerColor = Color(0xFFF1F4F9),
         topBar = {
-            AdminTopBar()
+            AdminTopBar(onNotificationsClick = { rootNavController.navigate("notifications") })
         },
         bottomBar = {
             AdminBottomBar(adminNavController)
@@ -124,7 +124,7 @@ fun AdminDashboardScreen(
 }
 
 @Composable
-fun AdminTopBar() {
+fun AdminTopBar(onNotificationsClick: () -> Unit) {
     Surface(
         modifier = Modifier.fillMaxWidth(),
         color = Color.White,
@@ -159,7 +159,7 @@ fun AdminTopBar() {
                 color = Primary.copy(alpha = 0.08f),
                 modifier = Modifier.size(40.dp)
             ) {
-                IconButton(onClick = { }) {
+                IconButton(onClick = onNotificationsClick) {
                     Icon(
                         imageVector = Icons.Default.Notifications,
                         contentDescription = null,
