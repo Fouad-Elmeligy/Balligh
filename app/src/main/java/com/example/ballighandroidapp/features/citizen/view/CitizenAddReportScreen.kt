@@ -266,7 +266,6 @@ fun CitizenAddReportScreen(
                 // ── EDIT MODE: Save Changes + Delete Report ─────────────────
 
                 OutlinedButton(
-                    // ✅ قفل الزرار تماماً إذا كانت الحالة أي شيء غير 1 (Under Review)
                     onClick = { viewModel.updateReport() },
                     enabled = uiState.reportStatus == 1 && !uiState.isSubmitting && !uiState.isDeleting,
                     modifier = Modifier

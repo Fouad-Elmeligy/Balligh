@@ -17,6 +17,7 @@ import androidx.compose.material.icons.outlined.Assignment
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.People
 import androidx.compose.material.icons.outlined.Person
+import androidx.compose.material.icons.outlined.PieChart
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -63,6 +64,7 @@ private object AdminRoutes {
 sealed class AdminBottomNav(val route: String, val titleRes: Int, val icon: ImageVector, val unselectedIcon: ImageVector) {
     object Home : AdminBottomNav(AdminRoutes.HOME, R.string.nav_home, Icons.Filled.Home, Icons.Outlined.Home)
     object Users : AdminBottomNav(AdminRoutes.USERS, R.string.role_citizens, Icons.Filled.People, Icons.Outlined.People)
+    object Analytics : AdminBottomNav("admin_analytics", R.string.nav_analytics, Icons.Filled.PieChart, Icons.Outlined.PieChart)
     object Account : AdminBottomNav(AdminRoutes.ACCOUNT, R.string.nav_my_account, Icons.Filled.Person, Icons.Outlined.Person)
 }
 
@@ -119,6 +121,9 @@ fun AdminDashboardScreen(
                     onBack = { adminNavController.popBackStack() }
                 )
             }
+            composable("admin_analytics") {
+                AdminAnalyticsMockScreen()
+            }
         }
     }
 }
@@ -174,7 +179,7 @@ fun AdminTopBar(onNotificationsClick: () -> Unit) {
 
 @Composable
 fun AdminBottomBar(navController: NavHostController) {
-    val items = listOf(AdminBottomNav.Home, AdminBottomNav.Users, AdminBottomNav.Account)
+    val items = listOf(AdminBottomNav.Home,  AdminBottomNav.Analytics, AdminBottomNav.Account)
     val selectedPillColor = Color(0xFFD3E3DC)
     val selectedContentColor = Color(0xFF1B4332)
     val unselectedContentColor = Color(0xFF6B6B6B)
@@ -243,11 +248,19 @@ fun AdminBottomBar(navController: NavHostController) {
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AdminHomeScreen(viewModel: AdminViewModel, navController: NavHostController) {
     val reports by viewModel.allReports.collectAsState()
     val users by viewModel.allUsers.collectAsState()
     val solvedCount = reports.count { it.status == 3 }
+
+    var recentUsersSearchQuery by remember { mutableStateOf("") }
+
+    val recentUsers = users.take(5).filter {
+        it.fullName.contains(recentUsersSearchQuery, ignoreCase = true) ||
+                it.nationalID.contains(recentUsersSearchQuery, ignoreCase = true)
+    }
 
     LazyColumn(
         modifier = Modifier
@@ -296,7 +309,23 @@ fun AdminHomeScreen(viewModel: AdminViewModel, navController: NavHostController)
             )
         }
 
-        items(users.take(5)) { user ->
+        item {
+            OutlinedTextField(
+                value = recentUsersSearchQuery,
+                onValueChange = { recentUsersSearchQuery = it },
+                modifier = Modifier.fillMaxWidth(),
+                placeholder = { Text(stringResource(id = R.string.admin_search_users_label)) },
+                leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
+                singleLine = true,
+                shape = RoundedCornerShape(16.dp),
+                colors = OutlinedTextFieldDefaults.colors(
+                    unfocusedContainerColor = Color.White,
+                    focusedContainerColor = Color.White
+                )
+            )
+        }
+
+        items(recentUsers) { user ->
             UserCard(user) {
                 navController.navigate(AdminRoutes.userDetails(user.nationalID))
             }
@@ -381,103 +410,151 @@ fun AdminUserDetailsScreen(nationalId: String, viewModel: AdminViewModel, navCon
     val user = users.find { it.nationalID == nationalId }
     val userReports = reports.filter { it.userID == user?.userID }
 
-    Column(
+    LazyColumn(
         modifier = Modifier
             .fillMaxSize()
-            .padding(24.dp),
-        horizontalAlignment = Alignment.CenterHorizontally
+            .padding(horizontal = 24.dp),
+        contentPadding = PaddingValues(top = 16.dp, bottom = 32.dp),
+        verticalArrangement = Arrangement.spacedBy(24.dp)
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            IconButton(onClick = { navController.popBackStack() }) {
-                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(id = R.string.action_back))
-            }
-            Text(stringResource(id = R.string.admin_user_details), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-        }
-
-        Spacer(modifier = Modifier.height(24.dp))
-
-        if (!user?.profilePhotoPath.isNullOrEmpty()) {
-            AsyncImage(
-                model = user?.profilePhotoPath,
-                contentDescription = null,
-                modifier = Modifier
-                    .size(100.dp)
-                    .clip(CircleShape),
-                contentScale = ContentScale.Crop,
-                placeholder = painterResource(id = R.drawable.metaphoto1),
-                error = painterResource(id = R.drawable.metaphoto1)
-            )
-        } else {
-            Surface(
-                modifier = Modifier.size(100.dp),
-                shape = CircleShape,
-                color = Color.LightGray.copy(alpha = 0.3f)
+        item {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Icon(
-                    imageVector = Icons.Default.Person,
-                    contentDescription = null,
-                    modifier = Modifier.padding(24.dp),
-                    tint = Primary
+                IconButton(onClick = { navController.popBackStack() }) {
+                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(id = R.string.action_back))
+                }
+                Text(
+                    stringResource(id = R.string.admin_user_details),
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold
                 )
             }
         }
 
-        Spacer(modifier = Modifier.height(16.dp))
+        item {
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                if (!user?.profilePhotoPath.isNullOrEmpty()) {
+                    AsyncImage(
+                        model = user?.profilePhotoPath,
+                        contentDescription = null,
+                        modifier = Modifier
+                            .size(96.dp)
+                            .clip(CircleShape),
+                        contentScale = ContentScale.Crop,
+                        placeholder = painterResource(id = R.drawable.metaphoto1),
+                        error = painterResource(id = R.drawable.metaphoto1)
+                    )
+                } else {
+                    Surface(
+                        modifier = Modifier.size(96.dp),
+                        shape = CircleShape,
+                        color = Primary.copy(alpha = 0.08f)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Person,
+                            contentDescription = null,
+                            modifier = Modifier.padding(22.dp),
+                            tint = Primary
+                        )
+                    }
+                }
 
-        Text(text = user?.fullName ?: stringResource(id = R.string.status_in_execution), fontSize = 22.sp, fontWeight = FontWeight.Bold)
-        Text(text = nationalId, color = Color.Gray)
+                Spacer(modifier = Modifier.height(14.dp))
 
-        Spacer(modifier = Modifier.height(32.dp))
+                Text(
+                    text = user?.fullName ?: stringResource(id = R.string.status_in_execution),
+                    fontSize = 20.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = Color(0xFF0F172A)
+                )
 
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            Button(
-                onClick = { user?.let { viewModel.activateUser(it.userID) } },
-                modifier = Modifier.weight(1f),
-                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF10B981)),
-                shape = RoundedCornerShape(12.dp)
-            ) { Text(stringResource(id = R.string.admin_activate_account), fontSize = 12.sp) }
-            Button(
-                onClick = { user?.let { viewModel.deactivateUser(it.userID) } },
-                modifier = Modifier.weight(1f),
-                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFF59E0B)),
-                shape = RoundedCornerShape(12.dp)
-            ) { Text(stringResource(id = R.string.status_inactive), fontSize = 12.sp) }
-            Button(
-                onClick = { user?.let { viewModel.blockUser(it.userID) } },
-                modifier = Modifier.weight(1f),
-                colors = ButtonDefaults.buttonColors(containerColor = Color.Red),
-                shape = RoundedCornerShape(12.dp)
-            ) { Text(stringResource(id = R.string.admin_block_account), fontSize = 12.sp) }
+                Spacer(modifier = Modifier.height(4.dp))
+
+                Text(
+                    text = nationalId,
+                    color = Color.Gray,
+                    fontSize = 14.sp
+                )
+
+                Spacer(modifier = Modifier.height(10.dp))
+
+                user?.let {
+                    AdminStatusBadge(status = it.accountStatus)
+                }
+            }
         }
 
-        Spacer(modifier = Modifier.height(8.dp))
-
-        user?.let {
-            AdminStatusBadge(status = it.accountStatus)
+        item {
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(20.dp),
+                color = Color.White,
+                shadowElevation = 1.dp
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(16.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Button(
+                        onClick = { user?.let { viewModel.activateUser(it.userID) } },
+                        modifier = Modifier.weight(1f),
+                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF10B981)),
+                        shape = RoundedCornerShape(12.dp)
+                    ) { Text(stringResource(id = R.string.admin_activate_account), fontSize = 12.sp) }
+                    Button(
+                        onClick = { user?.let { viewModel.deactivateUser(it.userID) } },
+                        modifier = Modifier.weight(1f),
+                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFF59E0B)),
+                        shape = RoundedCornerShape(12.dp)
+                    ) { Text(stringResource(id = R.string.status_inactive), fontSize = 12.sp) }
+                    Button(
+                        onClick = { user?.let { viewModel.blockUser(it.userID) } },
+                        modifier = Modifier.weight(1f),
+                        colors = ButtonDefaults.buttonColors(containerColor = Color.Red),
+                        shape = RoundedCornerShape(12.dp)
+                    ) { Text(stringResource(id = R.string.admin_block_account), fontSize = 12.sp) }
+                }
+            }
         }
 
-        Spacer(modifier = Modifier.height(24.dp))
-        HorizontalDivider()
-        Spacer(modifier = Modifier.height(16.dp))
+        item {
+            Text(
+                text = stringResource(id = R.string.admin_user_reports_title),
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+                color = Color(0xFF0F172A)
+            )
+        }
 
-        Text(
-            text = stringResource(id = R.string.admin_user_reports_title),
-            modifier = Modifier.align(Alignment.Start),
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.Bold
-        )
-
-        LazyColumn(
-            modifier = Modifier.fillMaxWidth(),
-            contentPadding = PaddingValues(vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
+        if (userReports.isEmpty()) {
+            item {
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(20.dp),
+                    color = Color.White
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 32.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = stringResource(id = R.string.admin_user_reports_title),
+                            color = Color.Gray,
+                            fontSize = 13.sp
+                        )
+                    }
+                }
+            }
+        } else {
             items(userReports) { report ->
                 CitizenReportCard(
                     report = report,
